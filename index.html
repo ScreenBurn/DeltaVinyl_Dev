@@ -92,7 +92,7 @@
 <p class="p8"><span class="s4"><span class="Apple-converted-space">        </span></span><span class="s1">&lt;!-- Player --&gt;</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">        </span></span><span class="s3">&lt;</span><span class="s6">div</span><span class="s1"> </span><span class="s2">class</span><span class="s3">=</span><span class="s5">"section"</span><span class="s3">&gt;</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span></span><span class="s3">&lt;</span><span class="s6">h2</span><span class="s3">&gt;</span><span class="s1">Player</span><span class="s3">&lt;/</span><span class="s6">h2</span><span class="s3">&gt;</span></p>
-<p class="p5"><span class="s1"><span class="Apple-converted-space">            </span></span><span class="s3">&lt;</span><span class="s6">div</span><span class="s1"> </span><span class="s2">id</span><span class="s3">=</span><span class="s5">"playerDrop"</span><span class="s1"> </span><span class="s2">class</span><span class="s3">=</span><span class="s5">"dropzone"</span><span class="s3">&gt;</span><span class="s1">Drop .dv file here to play</span><span class="s3">&lt;/</span><span class="s6">div</span><span class="s3">&gt;</span></p>
+<p class="p5"><span class="s1"><span class="Apple-converted-space">            </span></span><span class="s3">&lt;</span><span class="s6">div</span><span class="s1"> </span><span class="s2">id</span><span class="s3">=</span><span class="s5">"playerDrop"</span><span class="s1"> </span><span class="s2">class</span><span class="s3">=</span><span class="s5">"dropzone"</span><span class="s3">&gt;</span><span class="s1">Drop .dvy file here to play</span><span class="s3">&lt;/</span><span class="s6">div</span><span class="s3">&gt;</span></p>
 <p class="p4"><span class="s4"><span class="Apple-converted-space">            </span></span><span class="s3">&lt;</span><span class="s6">div</span><span class="s4"> </span><span class="s2">id</span><span class="s3">=</span><span class="s1">"playStatus"</span><span class="s4"> </span><span class="s2">class</span><span class="s3">=</span><span class="s1">"status"</span><span class="s3">&gt;&lt;/</span><span class="s6">div</span><span class="s3">&gt;</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">        </span></span><span class="s3">&lt;/</span><span class="s6">div</span><span class="s3">&gt;</span></p>
 <p class="p7"><span class="s9"></span><br></p>
@@ -175,10 +175,10 @@
 <p class="p5"><span class="s1"><span class="Apple-converted-space">                </span></span><span class="s5">let</span><span class="s1"> url = </span><span class="s10">URL</span><span class="s1">.createObjectURL(blob);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">                </span></span><span class="s5">let</span><span class="s1"> a = document.createElement(</span><span class="s11">'a'</span><span class="s1">);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">                </span>a.href = url;</span></p>
-<p class="p5"><span class="s1"><span class="Apple-converted-space">                </span>a.download = file.name.replace(</span><span class="s11">'.wav'</span><span class="s1">, </span><span class="s11">'.dv'</span><span class="s1">);</span></p>
+<p class="p5"><span class="s1"><span class="Apple-converted-space">                </span>a.download = file.name.replace(</span><span class="s11">'.wav'</span><span class="s1">, </span><span class="s11">'.dvy'</span><span class="s1">);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">                </span>a.click();</span></p>
 <p class="p7"><span class="s9"></span><br></p>
-<p class="p5"><span class="s1"><span class="Apple-converted-space">                </span>compStatus.textContent = </span><span class="s11">"✅ Done! Downloaded "</span><span class="s1"> + file.name.replace(</span><span class="s11">'.wav'</span><span class="s1">, </span><span class="s11">'.dv'</span><span class="s1">);</span></p>
+<p class="p5"><span class="s1"><span class="Apple-converted-space">                </span>compStatus.textContent = </span><span class="s11">"✅ Done! Downloaded "</span><span class="s1"> + file.name.replace(</span><span class="s11">'.wav'</span><span class="s1">, </span><span class="s11">'.dvy'</span><span class="s1">);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>};</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>reader.readAsArrayBuffer(file);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
@@ -190,7 +190,7 @@
 <p class="p5"><span class="s1"><span class="Apple-converted-space">        </span>playerDrop.addEventListener(</span><span class="s11">'click'</span><span class="s1">, () =&gt; {</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span></span><span class="s5">let</span><span class="s1"> input = document.createElement(</span><span class="s11">'input'</span><span class="s1">);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>input.type = </span><span class="s11">'file'</span><span class="s1">;</span></p>
-<p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>input.accept = </span><span class="s11">'.dv,.nxn'</span><span class="s1">;</span></p>
+<p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>input.accept = </span><span class="s11">'.dvy'</span><span class="s1">;</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>input.onchange = e =&gt; playFile(e.target.files[</span><span class="s8">0</span><span class="s1">]);</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">            </span>input.click();</span></p>
 <p class="p5"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
