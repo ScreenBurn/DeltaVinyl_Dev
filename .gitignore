@@ -1,0 +1,17 @@
+# Compiled binaries and executables
+dvcomp
+dvdeco
+dvplay
+dvplayWduet
+dvplayold
+dvplayold2
+
+# Test / data files we don't need in Git
+JAtest.dv
+JAtest_decoded.wav
+
+# Common ignores for C/C++ projects
+*.o
+*.exe
+*.dSYM
+build/
