@@ -10,6 +10,9 @@ We’re not trying to beat every modern codec at transparency. We’re targeting
 
 DeltaVinyl was built for vinyl rip enthusiasts who want the soul of their records without the inconvenience of physical playback.
 
+### File Extension
+DeltaVinyl files use the **`.dvy`** extension.
+
 ### License & Philosophy
 
 **Source code**: MIT License — extremely permissive. Use it freely in any project (open or closed source).
@@ -20,43 +23,45 @@ I want DeltaVinyl to be **infinitely usable**. The goal is maximum adoption and 
 
 ### Native Recording Mode – One-Shot Lossless Compression
 
-DeltaVinyl has a powerful and unusual property:
+DeltaVinyl has a powerful property:
 
-When you record **directly** into the DeltaVinyl format (microphone → ADC → real-time DeltaVinyl encoder), the resulting file becomes **generationally lossless**.
-
-Because re-encoding a DeltaVinyl file produces a bitwise identical copy, the very first encode *is* the archival master. There is no cumulative generational loss — only the intentional sonic decisions made during the initial capture.
+When you record **directly** into the DeltaVinyl format, the resulting file becomes **generationally lossless**. Re-encoding a DeltaVinyl file produces a bitwise identical copy, so the first encode *is* the archival master.
 
 This gives DeltaVinyl a rare dual personality:
-
-- **For vinyl rips**: A musically transparent, vinyl-soul-preserving codec (with a noise floor well below vinyl’s own)
+- **For vinyl rips**: A musically transparent, vinyl-soul-preserving codec
 - **For live recording**: A true one-shot compressed lossless workflow
-
-You only take the “hit” once (if any), and every future decode/re-encode cycle remains perfectly stable.
 
 ### A note about “lossy” compression
 
-I completely understand why many vinyl lovers immediately dismiss anything labeled “lossy.” The word carries years of disappointment from codecs that sucked the life out of music.
+I completely understand why many vinyl lovers reject anything labeled “lossy.”
 
-DeltaVinyl was built with a different promise.
+DeltaVinyl was built with a different promise. From day one I told myself: *If this doesn’t sound like the vinyl I love, it’s not worth releasing.*
 
-From the very first working version, I told myself: *If this doesn’t sound like the vinyl I love, then it’s not worth releasing.* Vinyl has its own real-world noise floor around -75 dB. DeltaVinyl’s encoding error stays well below that — roughly -90.4 dB. The differences are quieter than the medium itself.
+Vinyl has a real-world noise floor around -75 dB. DeltaVinyl’s encoding error stays well below that (roughly -90.4 dB). The differences are quieter than the medium itself.
 
-This isn’t about mathematical perfection. It’s about preserving the warmth, the midrange beauty, and that continuous, alive quality that makes vinyl special — now in a convenient digital form.
-
-If it doesn’t sound like vinyl to *your* ears, then it hasn’t done its job. That’s the only test that matters.
+If it doesn’t sound like vinyl to *your* ears, then it hasn’t done its job.
 
 ### Technical Goals
-- Target bitrate: **768 kbps per channel** (≈ 1536 kbps stereo) — very close to Redbook CD’s 1411 kbps
-- Optimized for 192 kHz and higher source material
-- Preserves the character of vinyl while remaining fully digital
+- Target bitrate: **768 kbps per channel** (≈ 1536 kbps stereo)
+- Optimized for 192 kHz and higher material
+- Preserves vinyl character while remaining digital
 
 ### Current Status
-- Working command-line encoder (`dvcomp`) and decoder (`dvdeco`)
-- Basic single-file web demo with playback
-- Actively testing and tuning the compressor
-- Native recording pipeline in development
+- `dvcomp` – robust encoder (uses dr_wav.h for reliable WAV parsing)
+- `dvdeco` – fixed decoder outputting proper 32-bit float WAV
+- Basic single-file web demo (`index.html`)
+- Actively tuning and testing
 
 ### How to Build
 
 ```bash
-make
+gcc -O2 -o dvcomp dvcomp.c -lm
+gcc -O2 -o dvdeco dvdeco.c -lm
+
+### How to Use
+
+./dvcomp input.wav output.dvy
+./dvdeco input.dvy output.wav
+
+
+
