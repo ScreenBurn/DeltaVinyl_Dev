@@ -1,17 +1,27 @@
-# Compiled binaries and executables
+# Build artifacts
 dvcomp
 dvdeco
-dvplay
-dvplayWduet
-dvplayold
-dvplayold2
-
-# Test / data files we don't need in Git
-JAtest.dv
-JAtest_decoded.wav
-
-# Common ignores for C/C++ projects
+dvplay*
 *.o
-*.exe
 *.dSYM
-build/
+
+# Test files and large audio files
+*.wav
+*.dv
+*.dvy
+JABleakesthour*
+JAtest*
+JoanArmatrading*
+
+# macOS junk
+.DS_Store
+*.rtf
+CompileCommands.*
+
+# Old/experimental versions
+*_old.c
+*_x.c
+*_x
+
+# dr_wav (we keep the header, but ignore backups)
+dr_wav.h.bak
