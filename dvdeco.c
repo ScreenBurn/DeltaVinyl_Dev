@@ -1,47 +1,47 @@
-// dvdeco.c - Simple DeltaVinyl to 192kHz WAV decoder
-// Compile: clang -o dvdeco dvdeco.c -lm
-
+// dvdeco.c - DeltaVinyl Decoder (improved)
+#define DR_WAV_IMPLEMENTATION
+#include "dr_wav.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
+#include <math.h>
 
 int16_t deltas[16];
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "Usage: %s <input.dv> <output.wav>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <input.dvy> <output.wav>\n", argv[0]);
         return 1;
     }
 
     FILE *f = fopen(argv[1], "rb");
-    if (!f) { perror("Cannot open .dv file"); return 1; }
+    if (!f) {
+        perror("Cannot open input .dvy file");
+        return 1;
+    }
 
     unsigned char header[42];
     if (fread(header, 1, 42, f) != 42 || header[0] != 'N') {
-        fprintf(stderr, "Not a valid .dv file\n");
+        fprintf(stderr, "Not a valid DeltaVinyl file\n");
         fclose(f);
         return 1;
     }
 
+    // Read delta table
     for (int i = 0; i < 16; i++) {
         deltas[i] = (header[4 + i*2] << 8) | header[5 + i*2];
     }
 
-    printf("Decoding %s to 192kHz WAV...\n", argv[1]);
-
-    FILE *wav = fopen(argv[2], "wb");
-    if (!wav) { perror("Cannot create output WAV"); fclose(f); return 1; }
-
-    // WAV Header for 192kHz, 16-bit stereo
-    unsigned char wavHeader[44] = {
-        'R','I','F','F',0,0,0,0, 'W','A','V','E','f','m','t',' ',
-        16,0,0,0, 1,0, 2,0, 0x00,0xEE,0x02,0, 0x00,0xDC,0x05,0, 4,0, 16,0,
-        'd','a','t','a',0,0,0,0
-    };
-    fwrite(wavHeader, 1, 44, wav);
+    printf("Decoding %s to 192kHz 32-bit float WAV...\n", argv[1]);
 
     int32_t left = 0, right = 0;
     unsigned char byte;
     uint32_t sampleCount = 0;
+
+    // We'll collect all samples first, then write with dr_wav (easiest)
+    float* samples = NULL;
+    uint32_t maxSamples = 1000000;  // start with 1M samples, grow as needed
+    samples = malloc(maxSamples * 2 * sizeof(float));
 
     while (fread(&byte, 1, 1, f) == 1) {
         int idxL = byte >> 4;
@@ -50,29 +50,40 @@ int main(int argc, char **argv) {
         left  += deltas[idxL];
         right += deltas[idxR];
 
-	float scaleFactor = 1.0;
+        // Scale back to float (-1.0 to 1.0 range)
+        if (sampleCount >= maxSamples) {
+            maxSamples *= 2;
+            samples = realloc(samples, maxSamples * 2 * sizeof(float));
+        }
 
-        int16_t l = (int16_t)(left * scaleFactor);
-        int16_t r = (int16_t)(right * scaleFactor);
-
-        fwrite(&l, 2, 1, wav);
-        fwrite(&r, 2, 1, wav);
+        samples[sampleCount*2]     = left  / 16000.0f;
+        samples[sampleCount*2 + 1] = right / 16000.0f;
         sampleCount++;
     }
 
-    // Fix WAV header sizes
-    uint32_t dataSize = sampleCount * 4;
-    uint32_t riffSize = dataSize + 36;
-
-    fseek(wav, 4, SEEK_SET);
-    fwrite(&riffSize, 4, 1, wav);
-    fseek(wav, 40, SEEK_SET);
-    fwrite(&dataSize, 4, 1, wav);
-
-    fclose(wav);
     fclose(f);
 
-    printf("Done! Created %s (%.2f MB) at 192kHz\n", argv[2], dataSize / 
-(1024.0 * 1024.0));
+    // Write output WAV using dr_wav (clean 32-bit float)
+    drwav_data_format format;
+    format.container = drwav_container_riff;
+    format.format = DR_WAVE_FORMAT_IEEE_FLOAT;
+    format.channels = 2;
+    format.sampleRate = 192000;
+    format.bitsPerSample = 32;
+
+    drwav wav;
+    if (!drwav_init_file_write(&wav, argv[2], &format, NULL)) {
+        fprintf(stderr, "Failed to create output WAV file\n");
+        free(samples);
+        return 1;
+    }
+
+    drwav_write_pcm_frames(&wav, sampleCount, samples);
+    drwav_uninit(&wav);
+    free(samples);
+
+    printf("Done! Created %s (%.2f MB) — %u samples\n", 
+           argv[2], (sampleCount * 8.0) / (1024*1024), sampleCount);
+
     return 0;
 }
