@@ -1,3 +1,25 @@
+/*
+ * dvcomp.c - DeltaVinyl Encoder (Mainline .dvy format)
+ * 
+ * Creates high-resolution DeltaVinyl (.dvy) files from 192kHz+ stereo WAVs.
+ * 
+ * Features:
+ *   - Future-proof sample rate (stores kHz, supports 192k/384k/768k etc.)
+ *   - Uses 'mn' codec identifier (mainline)
+ *   - 1.536 Mbps stereo (192kHz, 4-bit delta per channel)
+ * 
+ * Compile:
+ *   gcc -O3 -o dvcomp dvcomp.c -lm
+ *   (or use clang: clang -O3 -o dvcomp dvcomp.c -lm)
+ * 
+ * Usage:
+ *   ./dvcomp input.wav output.dvy
+ * 
+ * Supported input: 192000 Hz (or higher), Stereo, 32-bit float WAV
+ * 
+ * Updated: June 2026 - Fixed sample rate header bug
+ * Part of DeltaVinyl Radio - "The Needle Drops"
+ */
 #define DR_WAV_IMPLEMENTATION
 #include "dr_wav.h"
 #include <stdio.h>
@@ -35,14 +57,15 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    if (wav.channels != 2 || wav.sampleRate != 192000 || wav.bitsPerSample != 32) {
-        fprintf(stderr, "Error: Only 192kHz stereo 32-bit float WAV supported\n");
+    if (wav.channels != 2 || wav.bitsPerSample != 32) {
+        fprintf(stderr, "Error: Only stereo 32-bit float WAV supported\n");
         fprintf(stderr, "Got: %d Hz, %d ch, %d bits\n", wav.sampleRate, wav.channels, wav.bitsPerSample);
         drwav_uninit(&wav);
         return 1;
     }
 
-    uint32_t num_samples = wav.totalPCMFrameCount;
+    // Support multiple sample rates (192k, 384k, etc.)
+    uint16_t sampleRateKHz = (uint16_t)(wav.sampleRate / 1000);
 
     FILE *out = fopen(argv[2], "wb");
     if (!out) {
@@ -51,23 +74,31 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // Write DeltaVinyl header (42 bytes)
-    fputc('N', out); fputc('x', out); fputc('N', out); fputc('0', out);
+    // === Updated DeltaVinyl Header ===
+    fputc('N', out); fputc('x', out); fputc('N', out); fputc('0', out);  // Magic
 
+    // 16 deltas (32 bytes)
     for (int i = 0; i < 16; i++) {
         int16_t v = deltas[i];
         fputc((v >> 8) & 0xFF, out);
         fputc(v & 0xFF, out);
     }
 
-    fputc(0, out); fputc(2, out);                    // channels
-    fputc((192000 >> 8) & 0xFF, out);
-    fputc(192000 & 0xFF, out);
-    fputc('p', out); fputc('v', out);
+    fputc(0, out); 
+    fputc(2, out);                    // 0,2 = stereo
 
-    // Compress
+    // Sample rate as kHz (uint16) - This fixes the original bug
+    fputc((sampleRateKHz >> 8) & 0xFF, out);
+    fputc(sampleRateKHz & 0xFF, out);
+
+    fputc('m', out); fputc('n', out); // 'mn' = mainline DeltaVinyl
+
+    printf("Writing header: %d kHz stereo, 'mn' identifier\n", sampleRateKHz);
+
+    // === Compression ===
     int32_t left = 0, right = 0;
     float sample[2];
+    uint32_t num_samples = wav.totalPCMFrameCount;
 
     for (uint32_t i = 0; i < num_samples; i++) {
         drwav_read_pcm_frames_f32(&wav, 1, sample);
@@ -87,6 +118,7 @@ int main(int argc, char **argv) {
     drwav_uninit(&wav);
     fclose(out);
 
-    printf("Success: Compressed %u samples → %s\n", num_samples, argv[2]);
+    printf("Success: Compressed %u samples → %s (%.1f seconds)\n", 
+           num_samples, argv[2], num_samples / (float)wav.sampleRate);
     return 0;
 }

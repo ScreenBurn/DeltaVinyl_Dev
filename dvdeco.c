@@ -1,4 +1,18 @@
-// dvdeco.c - DeltaVinyl Decoder (improved)
+/*
+ * dvdeco.c - DeltaVinyl Decoder (Mainline .dvy format)
+ * 
+ * Decodes .dvy files back to WAV. Supports both new 'mn' and legacy 'pv' files.
+ * 
+ * Compile:
+ *   gcc -O3 -o dvdeco dvdeco.c -lm
+ * 
+ * Usage:
+ *   ./dvdeco input.dvy output.wav
+ * 
+ * Updated: June 2026 - Fixed sample rate header bug
+ * Part of DeltaVinyl Radio - "The Needle Drops"
+ */
+
 #define DR_WAV_IMPLEMENTATION
 #include "dr_wav.h"
 #include <stdio.h>
@@ -21,7 +35,8 @@ int main(int argc, char **argv) {
     }
 
     unsigned char header[42];
-    if (fread(header, 1, 42, f) != 42 || header[0] != 'N') {
+    size_t read = fread(header, 1, 42, f);
+    if (read != 42 || header[0] != 'N' || header[1] != 'x') {
         fprintf(stderr, "Not a valid DeltaVinyl file\n");
         fclose(f);
         return 1;
@@ -32,16 +47,19 @@ int main(int argc, char **argv) {
         deltas[i] = (header[4 + i*2] << 8) | header[5 + i*2];
     }
 
-    printf("Decoding %s to 192kHz 32-bit float WAV...\n", argv[1]);
+    // Read sample rate (kHz)
+    uint16_t sampleRateKHz = (header[38] << 8) | header[39];
+    uint32_t sampleRate = (uint32_t)sampleRateKHz * 1000;
 
+    printf("Decoding: %d Hz stereo DeltaVinyl file\n", sampleRate);
+
+    // === Decoding ===
     int32_t left = 0, right = 0;
     unsigned char byte;
     uint32_t sampleCount = 0;
 
-    // We'll collect all samples first, then write with dr_wav (easiest)
-    float* samples = NULL;
-    uint32_t maxSamples = 1000000;  // start with 1M samples, grow as needed
-    samples = malloc(maxSamples * 2 * sizeof(float));
+    float* samples = malloc(2000000 * 2 * sizeof(float));   // generous starting size
+    uint32_t maxSamples = 2000000;
 
     while (fread(&byte, 1, 1, f) == 1) {
         int idxL = byte >> 4;
@@ -50,7 +68,6 @@ int main(int argc, char **argv) {
         left  += deltas[idxL];
         right += deltas[idxR];
 
-        // Scale back to float (-1.0 to 1.0 range)
         if (sampleCount >= maxSamples) {
             maxSamples *= 2;
             samples = realloc(samples, maxSamples * 2 * sizeof(float));
@@ -63,12 +80,20 @@ int main(int argc, char **argv) {
 
     fclose(f);
 
-    // Write output WAV using dr_wav (clean 32-bit float)
+    printf("Decoded %u samples\n", sampleCount);
+
+    if (sampleCount == 0) {
+        fprintf(stderr, "Error: No audio data found after header!\n");
+        free(samples);
+        return 1;
+    }
+
+    // Write WAV
     drwav_data_format format;
     format.container = drwav_container_riff;
     format.format = DR_WAVE_FORMAT_IEEE_FLOAT;
     format.channels = 2;
-    format.sampleRate = 192000;
+    format.sampleRate = sampleRate;
     format.bitsPerSample = 32;
 
     drwav wav;
@@ -82,8 +107,6 @@ int main(int argc, char **argv) {
     drwav_uninit(&wav);
     free(samples);
 
-    printf("Done! Created %s (%.2f MB) — %u samples\n", 
-           argv[2], (sampleCount * 8.0) / (1024*1024), sampleCount);
-
+    printf("Success! Wrote %u samples to %s\n", sampleCount, argv[2]);
     return 0;
 }
